@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Shopping Assistant</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 18px;
+        }
+        
+        .voice-section {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .voice-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .record-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .record-btn:hover {
+            background: #c0392b;
+            transform: scale(1.05);
+        }
+        
+        .record-btn.recording {
+            background: #27ae60;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .status {
+            text-align: center;
+            margin: 20px 0;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        
+        .status.loading {
+            background: #3498db;
+            color: white;
+        }
+        
+        .status.success {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .status.error {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .transcription {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            border-left: 4px solid #3498db;
+        }
+        
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .product-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .product-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .product-image {
+            width: 100%;
+            height: 200px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+        }
+        
+        .product-info {
+            padding: 15px;
+        }
+        
+        .product-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .product-price {
+            color: #27ae60;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .product-source {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .product-link {
+            display: inline-block;
+            background: #3498db;
+            color: white;
+            padding: 8px 15px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .product-link:hover {
+            background: #2980b9;
+        }
+        
+        .feedback-section {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-top: 30px;
+        }
+        
+        .feedback-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .feedback-input input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .feedback-input button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .feedback-input button:hover {
+            background: #2980b9;
+        }
+        
+        .conversation-history {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .conversation-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .conversation-item.user {
+            border-left-color: #27ae60;
+        }
+        
+        .conversation-item.agent {
+            border-left-color: #3498db;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎤 Voice Shopping Assistant</h1>
+        <p>Speak your shopping request and get personalized product recommendations</p>
+    </div>
+    
+    <div class="voice-section">
+        <h2>🎙️ Voice Query</h2>
+        <div class="voice-controls">
+            <button id="recordBtn" class="record-btn">🎤 Start Recording</button>
+            <button id="stopBtn" class="record-btn" style="display: none;">⏹️ Stop Recording</button>
+        </div>
+        
+        <div id="status" class="status" style="display: none;"></div>
+        
+        <div id="transcription" class="transcription" style="display: none;">
+            <strong>Transcription:</strong> <span id="transcriptionText"></span>
+        </div>
+        
+        <!-- Fallback text input for when microphone fails -->
+        <div id="textInputSection" style="display: none; margin-top: 20px;">
+            <h3>📝 Or Type Your Request</h3>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="textInput" placeholder="Type your shopping request here..." style="flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 16px;">
+                <button onclick="sendTextQuery()" style="background: #27ae60; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer;">Send</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="productsSection" style="display: none;">
+        <h2>🛍️ Product Recommendations</h2>
+        <div id="productsGrid" class="products-grid"></div>
+    </div>
+    
+    <div id="feedbackSection" class="feedback-section" style="display: none;">
+        <h2>💬 Feedback</h2>
+        <p id="feedbackPrompt"></p>
+        <div class="feedback-input">
+            <input type="text" id="feedbackInput" placeholder="Type your feedback here...">
+            <button onclick="sendFeedback()">Send Feedback</button>
+        </div>
+    </div>
+    
+    <div id="conversationHistory" class="conversation-history" style="display: none;">
+        <h3>📝 Conversation History</h3>
+        <div id="conversationItems"></div>
+    </div>
+    
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+        let sessionId = null;
+        let isRecording = false;
+        
+        const recordBtn = document.getElementById('recordBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const status = document.getElementById('status');
+        const transcription = document.getElementById('transcription');
+        const transcriptionText = document.getElementById('transcriptionText');
+        const productsSection = document.getElementById('productsSection');
+        const productsGrid = document.getElementById('productsGrid');
+        const feedbackSection = document.getElementById('feedbackSection');
+        const feedbackPrompt = document.getElementById('feedbackPrompt');
+        const conversationHistory = document.getElementById('conversationHistory');
+        const conversationItems = document.getElementById('conversationItems');
+        
+        // Initialize recording
+        async function initializeRecording() {
+            try {
+                showStatus('Requesting microphone access...', 'loading');
+                
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        sampleRate: 44100
+                    }
+                });
+                
+                mediaRecorder = new MediaRecorder(stream, {
+                    mimeType: 'audio/webm;codecs=opus'
+                });
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = () => {
+                    sendAudioToServer();
+                };
+                
+                recordBtn.disabled = false;
+                showStatus('Microphone access granted! Click "Start Recording" to begin.', 'success');
+                
+            } catch (error) {
+                console.error('Error accessing microphone:', error);
+                
+                let errorMessage = 'Error accessing microphone. ';
+                
+                if (error.name === 'NotAllowedError') {
+                    errorMessage += 'Please allow microphone access in your browser settings and refresh the page.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage += 'No microphone found. Please connect a microphone and try again.';
+                } else if (error.name === 'NotSupportedError') {
+                    errorMessage += 'Your browser does not support audio recording. Please use Chrome, Firefox, or Safari.';
+                } else {
+                    errorMessage += 'Please check your microphone permissions and try again.';
+                }
+                
+                showStatus(errorMessage, 'error');
+                
+                // Show text input fallback
+                document.getElementById('textInputSection').style.display = 'block';
+                
+                // Add a button to retry
+                const retryBtn = document.createElement('button');
+                retryBtn.textContent = '🔄 Retry Microphone Access';
+                retryBtn.style.cssText = `
+                    background: #3498db;
+                    color: white;
+                    border: none;
+                    padding: 10px 20px;
+                    border-radius: 5px;
+                    cursor: pointer;
+                    margin-top: 10px;
+                `;
+                retryBtn.onclick = () => {
+                    status.innerHTML = '';
+                    document.getElementById('textInputSection').style.display = 'none';
+                    initializeRecording();
+                };
+                status.appendChild(retryBtn);
+            }
+        }
+        
+        // Start recording
+        function startRecording() {
+            if (!mediaRecorder) {
+                showStatus('Initializing recording...', 'loading');
+                initializeRecording();
+                return;
+            }
+            
+            audioChunks = [];
+            mediaRecorder.start();
+            isRecording = true;
+            
+            recordBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-block';
+            recordBtn.classList.add('recording');
+            
+            showStatus('Recording... Speak now!', 'loading');
+        }
+        
+        // Stop recording
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                
+                recordBtn.style.display = 'inline-block';
+                stopBtn.style.display = 'none';
+                recordBtn.classList.remove('recording');
+                
+                showStatus('Processing your voice query...', 'loading');
+            }
+        }
+        
+        // Send audio to server
+        async function sendAudioToServer() {
+            try {
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                const formData = new FormData();
+                formData.append('audio_file', audioBlob, 'voice_query.webm');
+                
+                if (sessionId) {
+                    formData.append('session_id', sessionId);
+                }
+                
+                const response = await fetch('/voice-query', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                processResponse(data);
+                
+            } catch (error) {
+                console.error('Error sending audio:', error);
+                showStatus('Error processing voice query. Please try again.', 'error');
+            }
+        }
+        
+        // Display products
+        function displayProducts(products) {
+            productsGrid.innerHTML = '';
+            
+            products.forEach((product, index) => {
+                const productCard = document.createElement('div');
+                productCard.className = 'product-card';
+                
+                productCard.innerHTML = `
+                    <div class="product-image">
+                        ${product.image_url ? `<img src="${product.image_url}" alt="${product.title}" style="width: 100%; height: 100%; object-fit: cover;">` : 'No Image Available'}
+                    </div>
+                    <div class="product-info">
+                        <div class="product-title">${product.title}</div>
+                        <div class="product-price">${product.price || 'Price not available'}</div>
+                        <div class="product-source">${product.source || 'Unknown source'}</div>
+                        <a href="${product.url}" target="_blank" class="product-link">View Product</a>
+                    </div>
+                `;
+                
+                productsGrid.appendChild(productCard);
+            });
+            
+            productsSection.style.display = 'block';
+        }
+        
+        // Send text query (fallback when microphone fails)
+        async function sendTextQuery() {
+            const textInput = document.getElementById('textInput');
+            const query = textInput.value.trim();
+            
+            if (!query) {
+                alert('Please enter your shopping request');
+                return;
+            }
+            
+            try {
+                showStatus('Processing your request...', 'loading');
+                
+                // Use text-query endpoint for initial requests
+                const formData = new FormData();
+                formData.append('query', query);
+                if (sessionId) {
+                    formData.append('session_id', sessionId);
+                }
+                
+                const response = await fetch('/text-query', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                processResponse(data);
+                
+                // Clear input
+                textInput.value = '';
+                
+            } catch (error) {
+                console.error('Error sending text query:', error);
+                showStatus('Error processing your request. Please try again.', 'error');
+            }
+        }
+        
+        // Process response from either voice or text input
+        function processResponse(data) {
+            // Store session ID
+            sessionId = data.session_id;
+            
+            // Show transcription
+            transcriptionText.textContent = data.transcription || 'Text input processed';
+            transcription.style.display = 'block';
+            
+            // Show products
+            displayProducts(data.products);
+            
+            // Show feedback section
+            feedbackPrompt.textContent = data.feedback_prompt;
+            feedbackSection.style.display = 'block';
+            
+            // Update conversation history
+            updateConversationHistory(data.conversation_history);
+            
+            showStatus('Request processed successfully!', 'success');
+        }
+        
+        // Send feedback
+        async function sendFeedback() {
+            const feedbackInput = document.getElementById('feedbackInput');
+            const feedback = feedbackInput.value.trim();
+            
+            if (!feedback) {
+                alert('Please enter feedback');
+                return;
+            }
+            
+            if (!sessionId) {
+                alert('No active session. Please record a voice query first.');
+                return;
+            }
+            
+            try {
+                showStatus('Processing feedback...', 'loading');
+                
+                const formData = new FormData();
+                formData.append('session_id', sessionId);
+                formData.append('feedback', feedback);
+                
+                const response = await fetch('/feedback', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Display updated products
+                displayProducts(data.products);
+                
+                // Update feedback prompt
+                feedbackPrompt.textContent = data.feedback_prompt;
+                
+                // Update conversation history
+                updateConversationHistory(data.conversation_history);
+                
+                // Clear feedback input
+                feedbackInput.value = '';
+                
+                showStatus('Feedback processed successfully!', 'success');
+                
+            } catch (error) {
+                console.error('Error sending feedback:', error);
+                showStatus('Error processing feedback. Please try again.', 'error');
+            }
+        }
+        
+        // Update conversation history
+        function updateConversationHistory(history) {
+            conversationItems.innerHTML = '';
+            
+            history.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'conversation-item';
+                
+                if (item.user_input) {
+                    historyItem.classList.add('user');
+                    historyItem.innerHTML = `<strong>You:</strong> ${item.user_input}`;
+                } else if (item.user_feedback) {
+                    historyItem.classList.add('user');
+                    historyItem.innerHTML = `<strong>Feedback:</strong> ${item.user_feedback}`;
+                } else {
+                    historyItem.classList.add('agent');
+                    historyItem.innerHTML = `<strong>Assistant:</strong> Found ${item.products_returned} products`;
+                }
+                
+                conversationItems.appendChild(historyItem);
+            });
+            
+            conversationHistory.style.display = 'block';
+        }
+        
+        // Show status message
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    status.style.display = 'none';
+                }, 3000);
+            }
+        }
+        
+        // Event listeners
+        recordBtn.addEventListener('click', startRecording);
+        stopBtn.addEventListener('click', stopRecording);
+        
+        // Handle Enter key in feedback input
+        document.getElementById('feedbackInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendFeedback();
+            }
+        });
+        
+        // Handle Enter key in text input
+        document.getElementById('textInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendTextQuery();
+            }
+        });
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            showStatus('Click "Start Recording" to begin your voice query', 'loading');
+        });
+    </script>
+</body>
+</html> 
